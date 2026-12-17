@@ -18,6 +18,7 @@ const STALE_AFTER_MS = 15 * 60 * 1000;
 export async function buildScreens({ now = new Date(), config, fw = 0 } = {}) {
   config = config ?? (await loadConfig());
   const wantsBirthday = config.screens.some((s) => s.id === "birthday" && s.enabled);
+  const wantsPhotos = config.screens.some((s) => s.id === "photos" && s.enabled);
   const { status } = marketStatus(now);
   const poll = pollSeconds(status);
   // Quotes don't move while the market is shut, so keep them longer then.
@@ -30,14 +31,17 @@ export async function buildScreens({ now = new Date(), config, fw = 0 } = {}) {
     }),
     getSp500(),
   ]);
-  const birthday = wantsBirthday ? await loadAnimation("birthday") : null;
+  const [birthday, photos] = await Promise.all([
+    wantsBirthday ? loadAnimation("birthday") : null,
+    wantsPhotos ? loadAnimation("photos") : null,
+  ]);
 
   const quotesAge = now.getTime() - q.updatedAt;
   const stale = !q.ok && (status === "open" ? quotesAge > STALE_AFTER_MS : quotesAge > 24 * 3600e3);
   const ctx = {
     config, quotes: q.quotes, sp500, status, now, fw,
     demo: quoteProvider() === "demo",
-    animations: birthday ? { birthday } : {},
+    animations: { ...(birthday && { birthday }), ...(photos && { photos }) },
   };
   // Autoplay on his birthday, but not overnight while the panel is dimmed.
   const autoplayMinutes =
@@ -45,10 +49,21 @@ export async function buildScreens({ now = new Date(), config, fw = 0 } = {}) {
   const events = fw >= 5 ? await bellEvents(config, now, q.quotes, { preview: fw >= 999 }) : [];
   // Poll every minute while a bell is coming up, so it's downloaded in time.
   const pollNow = events.some((e) => e.playAt) ? Math.min(poll, 60) : poll;
+  const screens = renderScreens(ctx);
   return {
-    config, status, poll: pollNow, stale, autoplayMinutes, events,
-    screens: renderScreens(ctx), quotesUpdatedAt: q.updatedAt,
+    config, status, poll: pollNow, stale, autoplayMinutes, events, screens,
+    dwellSeconds: dwellFor(config, screens), quotesUpdatedAt: q.updatedAt,
   };
+}
+
+// Auto-advance time. With dwellAuto, each screen stays up long enough for one
+// full scroll of the stock ticker (it restarts from the first stock every
+// time it comes around), so no stock is ever skipped.
+export function dwellFor(config, screens) {
+  if (!config.display.dwellAuto) return config.display.dwellSeconds;
+  const ticker = screens.find((s) => s.id === "ticker" && s.strip && s.strip.width > 64);
+  if (!ticker) return 20;
+  return Math.max(15, Math.ceil(ticker.strip.width / ticker.scrollSpeed) + 2);
 }
 
 // Opening/closing bell events (protocol kind 2) due around now, plus a test
@@ -103,7 +118,7 @@ export function brightnessFor(config, now) {
   return Math.round((pct / 100) * 255);
 }
 
-export function encodeBundle({ config, status, poll, stale, screens, autoplayMinutes = 0, events = [] }, now = new Date()) {
+export function encodeBundle({ config, status, poll, stale, screens, autoplayMinutes = 0, events = [], dwellSeconds }, now = new Date()) {
   const parts = [];
   const header = Buffer.alloc(24);
   header.write("TKB1", 0, "ascii");
@@ -117,7 +132,7 @@ export function encodeBundle({ config, status, poll, stale, screens, autoplayMin
     (config.display.doubleTap ? 4 : 0) |
     (config.display.clock24h ? 8 : 0);
   header.writeUInt8(flags, 9);
-  header.writeUInt16LE(config.display.dwellSeconds, 10);
+  header.writeUInt16LE(dwellSeconds ?? config.display.dwellSeconds, 10);
   header.writeUInt32LE(Math.floor(now.getTime() / 1000), 12);
   header.writeInt16LE(utcOffsetMinutes(now, config.display.timezone), 16);
   header.writeUInt8(autoplayMinutes, 18);

@@ -229,6 +229,25 @@ export function firmScreen(ctx) {
   return { id: "firm", bg };
 }
 
+// ---------------------------------------------------------------- photos
+
+// The family-photo montage (asset "photos", cut from the birthday sequence),
+// looping. Played by the device (firmware 3+); older firmware gets a still.
+export function photosScreen(ctx) {
+  const anim = ctx.animations?.photos;
+  const bg = new Canvas();
+  if (!anim) {
+    bg.text(14, 12, "PHOTOS", C.grey);
+    return { id: "photos", bg };
+  }
+  // Poster: the first frame that's held longest (the first photo, fully shown).
+  const frames = anim.index.frames;
+  const poster = frames.reduce((best, f, i) => (f.ms > frames[best].ms ? i : best), 0);
+  bg.px.set(decodeFrame(anim.buf, frames[poster]));
+  const playable = (ctx.fw ?? 0) >= 3;
+  return { id: "photos", bg, asset: playable ? { id: anim.id, crc: anim.crc, size: anim.size } : null };
+}
+
 // ---------------------------------------------------------------- birthday
 
 // Frame shown as the still "poster" (the cake scene) by firmware that can't
@@ -262,6 +281,7 @@ export function renderScreens(ctx) {
       if (s.id === "ticker") out.push(tickerScreen(ctx));
       if (s.id === "indices") out.push(indicesScreen(ctx));
       if (s.id === "since1968") out.push(since1968Screen(ctx));
+      if (s.id === "photos") out.push(photosScreen(ctx));
       if (s.id === "birthday") out.push(birthdayScreen(ctx));
       if (s.id === "message") out.push(...messageScreens(ctx));
       if (s.id === "firm") out.push(firmScreen(ctx));

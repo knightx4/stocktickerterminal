@@ -1,7 +1,7 @@
 // Settings: defaults, validation, and load/save in Supabase (ticker.config).
 import { dbGet, dbPut } from "./db.js";
 
-export const SCREEN_IDS = ["ticker", "since1968", "indices", "birthday", "message", "firm"];
+export const SCREEN_IDS = ["ticker", "since1968", "indices", "photos", "birthday", "message", "firm"];
 
 export const DEFAULT_CONFIG = {
   symbols: [
@@ -12,6 +12,7 @@ export const DEFAULT_CONFIG = {
     { id: "ticker", enabled: true },
     { id: "since1968", enabled: true },
     { id: "indices", enabled: true },
+    { id: "photos", enabled: false },
     { id: "birthday", enabled: true },
     { id: "message", enabled: false },
     { id: "firm", enabled: false },
@@ -26,6 +27,7 @@ export const DEFAULT_CONFIG = {
     nightStart: "22:00",
     nightEnd: "07:00",
     dwellSeconds: 0,
+    dwellAuto: false, // rotate screens, each up for one full scroll of the ticker
     scrollSpeed: 20,
     clock24h: false,
     doubleTap: true,
@@ -93,6 +95,7 @@ export function sanitizeConfig(input) {
       nightStart: hhmm(d.nightStart, D.display.nightStart),
       nightEnd: hhmm(d.nightEnd, D.display.nightEnd),
       dwellSeconds: num(d.dwellSeconds, 0, 3600, 0),
+      dwellAuto: bool(d.dwellAuto, false),
       scrollSpeed: num(d.scrollSpeed, 5, 60, D.display.scrollSpeed),
       clock24h: bool(d.clock24h, false),
       doubleTap: bool(d.doubleTap, true),

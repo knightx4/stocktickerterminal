@@ -107,3 +107,27 @@ test("bell events: scheduled around 9:30 / 4:00 ET on trading days, kind 2 with 
   const v4 = decodeBundle(new Uint8Array(encodeBundle(await buildScreens({ now, config, fw: 4 }), now)));
   assert.ok(!v4.screens.some((s) => s.kind === 2), "firmware 4 never sees events");
 });
+
+test("photos screen plays the photos asset; auto-rotation lasts one full ticker scroll", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "tka-"));
+  writeFileSync(join(dir, "photos.tka"), sampleAnimation());
+  process.env.LOCAL_ASSETS = dir;
+  const { dwellFor } = await import("../lib/bundle.js");
+  const base = {
+    ...DEFAULT_CONFIG,
+    screens: ["ticker", "indices", "photos", "since1968", "birthday", "message", "firm"].map((id, i) => ({ id, enabled: i < 3 })),
+  };
+  const now = new Date("2026-12-17T18:00:00Z");
+  const auto = sanitizeConfig({ ...base, display: { ...DEFAULT_CONFIG.display, dwellAuto: true, scrollSpeed: 14 } });
+  const built = await buildScreens({ now, config: auto, fw: 4 });
+  const { header, screens } = decodeBundle(new Uint8Array(encodeBundle(built, now)));
+  assert.deepEqual(screens.map((s) => s.id), ["ticker", "indices", "photos"]);
+  assert.equal(screens[2].kind, 1);
+  assert.equal(screens[2].assetId, "photos");
+  const t = screens[0];
+  assert.equal(header.dwell, Math.max(15, Math.ceil(t.stripW / 14) + 2), "one full scroll plus 2 s");
+  // manual setting still wins when auto is off
+  const manual = sanitizeConfig({ ...base, display: { ...DEFAULT_CONFIG.display, dwellSeconds: 25 } });
+  assert.equal(dwellFor(manual, built.screens), 25);
+  delete process.env.LOCAL_ASSETS;
+});

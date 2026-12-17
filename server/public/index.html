@@ -159,11 +159,12 @@
           <option value="America/Denver">Mountain</option><option value="America/Phoenix">Arizona</option>
           <option value="America/Los_Angeles">Pacific</option>
         </select></div>
-      <div><label class="field">Auto-advance screens (seconds, 0 = off)</label><input type="number" min="0" max="3600" data-bind="display.dwellSeconds" data-type="number"></div>
+      <div><label class="field">Auto-advance screens (seconds, 0 = off; ignored when rotating automatically)</label><input type="number" min="0" max="3600" data-bind="display.dwellSeconds" data-type="number"></div>
     </div>
     <label class="field">Scroll speed: <span data-show="display.scrollSpeed"></span> px/s</label>
     <input type="range" min="5" max="60" data-bind="display.scrollSpeed" data-type="number">
-    <div class="row" style="margin-top:12px"><input type="checkbox" data-bind="display.clock24h"><span>24-hour clock</span></div>
+    <div class="row" style="margin-top:12px"><input type="checkbox" data-bind="display.dwellAuto"><span>Rotate screens automatically (each stays up for one full scroll of the stocks)</span></div>
+    <div class="row"><input type="checkbox" data-bind="display.clock24h"><span>24-hour clock</span></div>
     <div class="row"><input type="checkbox" data-bind="display.doubleTap"><span>Double-tap the case to change screens</span></div>
     <div class="row"><input type="checkbox" data-bind="display.bells"><span>Opening and closing bell animations (9:30 and 4:00 ET, trading days)</span></div>
     <div class="row" style="margin-top:10px"><button id="testBell">Ring a test bell on the ticker</button><span class="sub grow" id="testBellMsg"></span></div>
@@ -197,7 +198,7 @@
 import { decodeBundle, composite, rgb565to888, parseAnimation, animationFrameAt } from "./decode.js";
 
 const $ = (id) => document.getElementById(id);
-const SCREEN_NAMES = { ticker: "Stock ticker", since1968: "S&P since 1968", indices: "Index summary", birthday: "Birthday sequence (auto-plays on Nov 27)", message: "Messages", firm: "Firm progress" };
+const SCREEN_NAMES = { ticker: "Stock ticker", since1968: "S&P since 1968", indices: "Index summary", photos: "Family photos", birthday: "Birthday sequence (auto-plays on Nov 27)", message: "Messages", firm: "Firm progress" };
 let pw = localStorage.getItem("tickerPw") || "";
 let saved = null;   // last saved config
 let draft = null;   // config being edited
