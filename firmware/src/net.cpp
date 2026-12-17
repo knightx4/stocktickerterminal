@@ -16,6 +16,7 @@ NetStatus netStatus;
 namespace {
 
 SemaphoreHandle_t bundleMutex;
+bool markedValid = false;  // this image has proven itself (first good fetch)
 Bundle* current = nullptr;   // owned by the net task; display reads it under the mutex
 constexpr int kMaxAnims = 3;          // birthday + a bell, with room to spare
 Animation* anims[kMaxAnims] = {};     // same rules as `current`
@@ -174,12 +175,32 @@ bool fetchBundle() {
 
   // A freshly OTA-updated image proves itself by fetching data once. Only do
   // it once per boot: it can write to flash, which disturbs the panel.
-  static bool markedValid = false;
   if (!markedValid) {
     esp_ota_mark_app_valid_cancel_rollback();
     markedValid = true;
   }
   return true;
+}
+
+// After an over-the-air update the new image is "pending" until its first
+// good fetch. If that hasn't happened within kOtaProveMs (it runs but can't
+// load data), give up and boot the previous firmware, so nobody has to
+// unplug the ticker. Images flashed over USB are never pending.
+void checkOtaProbation() {
+  static int state = -1;  // -1 unknown, 0 not pending, 1 pending
+  if (state == 0 || markedValid) return;
+  if (state < 0) {
+    esp_ota_img_states_t s;
+    const esp_partition_t* running = esp_ota_get_running_partition();
+    state = (running && esp_ota_get_state_partition(running, &s) == ESP_OK &&
+             s == ESP_OTA_IMG_PENDING_VERIFY) ? 1 : 0;
+    if (state) Serial.println("[net] New firmware on probation until its first good fetch");
+    return;
+  }
+  if (millis() > cfg::kOtaProveMs) {
+    Serial.println("[net] New firmware never fetched data; rolling back");
+    esp_ota_mark_app_invalid_rollback_and_reboot();
+  }
 }
 
 // ---------------------------------------------------------------- animations
@@ -307,6 +328,7 @@ void netTask(void*) {
 
   while (true) {
     esp_task_wdt_reset();
+    checkOtaProbation();
     uint32_t now = millis();
 
     bool portal = wm.getConfigPortalActive();

@@ -131,3 +131,31 @@ test("photos screen plays the photos asset; auto-rotation lasts one full ticker 
   assert.equal(dwellFor(manual, built.screens), 25);
   delete process.env.LOCAL_ASSETS;
 });
+
+test("firmware 6 gets per-screen times (format v2); older firmware keeps format v1", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "tka-"));
+  writeFileSync(join(dir, "photos.tka"), sampleAnimation()); // 600 ms loop
+  process.env.LOCAL_ASSETS = dir;
+  const config = sanitizeConfig({
+    ...DEFAULT_CONFIG,
+    screens: ["ticker", "indices", "photos", "since1968", "birthday", "message", "firm"].map((id, i) => ({ id, enabled: i < 3 })),
+    display: { ...DEFAULT_CONFIG.display, dwellAuto: true, scrollSpeed: 14, dwellStill: 12 },
+  });
+  const now = new Date("2026-12-17T18:00:00Z");
+  const v6 = decodeBundle(new Uint8Array(encodeBundle(await buildScreens({ now, config, fw: 6 }), now)));
+  assert.equal(v6.header.version, 2);
+  const [ticker, indices, photos] = v6.screens;
+  assert.equal(ticker.dwell, Math.max(5, Math.ceil(ticker.stripW / 14) + 2), "ticker: one full scroll");
+  assert.equal(indices.dwell, 12, "still screen: dwellStill");
+  assert.equal(photos.dwell, 5, "animation: one play-through (min 5 s)");
+  assert.ok(v6.header.dwell > 0, "rotation switched on");
+
+  const v4 = decodeBundle(new Uint8Array(encodeBundle(await buildScreens({ now, config, fw: 4 }), now)));
+  assert.equal(v4.header.version, 1);
+  assert.ok(v4.screens.every((s) => s.dwell === 0));
+
+  const off = sanitizeConfig({ ...config, display: { ...config.display, dwellAuto: false, dwellSeconds: 0 } });
+  const v6off = decodeBundle(new Uint8Array(encodeBundle(await buildScreens({ now, config: off, fw: 6 }), now)));
+  assert.equal(v6off.header.dwell, 0, "no rotation");
+  delete process.env.LOCAL_ASSETS;
+});

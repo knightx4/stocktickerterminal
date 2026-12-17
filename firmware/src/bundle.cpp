@@ -44,7 +44,7 @@ bool parseBundle(uint8_t* data, size_t size, Bundle& out, String& error) {
   const uint8_t* magic = r.bytes(4);
   if (!magic || memcmp(magic, "TKB1", 4) != 0) { error = "bad magic"; return false; }
   uint8_t version = r.u8();
-  if (version != 1) { error = "unsupported version " + String(version); return false; }
+  if (version != 1 && version != 2) { error = "unsupported version " + String(version); return false; }
   b.screenCount = r.u8();
   b.pollSeconds = r.u16();
   b.brightness = r.u8();
@@ -81,6 +81,7 @@ bool parseBundle(uint8_t* data, size_t size, Bundle& out, String& error) {
     s.stripW = r.u16();
     s.scrollSpeed = r.u8();
     s.kind = r.u8();
+    s.dwellSeconds = version >= 2 ? r.u16() : 0;  // v2: per-screen rotation time
     if (s.kind > kScreenEvent) {
       error = "unknown screen kind " + String(s.kind);
       return false;

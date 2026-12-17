@@ -50,10 +50,24 @@ export async function buildScreens({ now = new Date(), config, fw = 0 } = {}) {
   // Poll every minute while a bell is coming up, so it's downloaded in time.
   const pollNow = events.some((e) => e.playAt) ? Math.min(poll, 60) : poll;
   const screens = renderScreens(ctx);
+  // Firmware 6+ reads a per-screen time (bundle format version 2).
+  const formatVersion = fw >= 6 ? 2 : 1;
+  if (formatVersion === 2) for (const s of screens) s.dwell = screenDwell(config, s, ctx.animations);
   return {
-    config, status, poll: pollNow, stale, autoplayMinutes, events, screens,
+    config, status, poll: pollNow, stale, autoplayMinutes, events, screens, formatVersion,
     dwellSeconds: dwellFor(config, screens), quotesUpdatedAt: q.updatedAt,
   };
+}
+
+// Per-screen time on firmware 6+ with automatic rotation: scrolling screens
+// get one full scroll, animations one full play-through, still screens
+// display.dwellStill. 0 = use the bundle-wide time.
+export function screenDwell(config, s, animations = {}) {
+  if (!config.display.dwellAuto) return 0;
+  if (s.strip && s.strip.width > 64 && s.scrollSpeed) return Math.max(5, Math.ceil(s.strip.width / s.scrollSpeed) + 2);
+  const anim = s.asset ? animations[s.asset.id] : null;
+  if (anim) return Math.max(5, Math.ceil(anim.index.totalMs / 1000) + 1);
+  return config.display.dwellStill;
 }
 
 // Auto-advance time. With dwellAuto, each screen stays up long enough for one
@@ -118,11 +132,11 @@ export function brightnessFor(config, now) {
   return Math.round((pct / 100) * 255);
 }
 
-export function encodeBundle({ config, status, poll, stale, screens, autoplayMinutes = 0, events = [], dwellSeconds }, now = new Date()) {
+export function encodeBundle({ config, status, poll, stale, screens, autoplayMinutes = 0, events = [], dwellSeconds, formatVersion = 1 }, now = new Date()) {
   const parts = [];
   const header = Buffer.alloc(24);
   header.write("TKB1", 0, "ascii");
-  header.writeUInt8(1, 4);
+  header.writeUInt8(formatVersion, 4);
   header.writeUInt8(screens.length + events.length, 5);
   header.writeUInt16LE(poll, 6);
   header.writeUInt8(brightnessFor(config, now), 8);
@@ -141,7 +155,7 @@ export function encodeBundle({ config, status, poll, stale, screens, autoplayMin
   for (const s of [...screens, ...events.map((e) => ({ ...e, kind: 2 }))]) {
     const id = Buffer.from(s.id, "ascii");
     const strip = s.strip ?? null;
-    const meta = Buffer.alloc(1 + id.length + 10);
+    const meta = Buffer.alloc(1 + id.length + 10 + (formatVersion >= 2 ? 2 : 0));
     let o = 0;
     meta.writeUInt8(id.length, o++);
     id.copy(meta, o);
@@ -156,6 +170,7 @@ export function encodeBundle({ config, status, poll, stale, screens, autoplayMin
     o += 2;
     meta.writeUInt8(strip && strip.width > 64 ? s.scrollSpeed : 0, o++);
     meta.writeUInt8(s.kind ?? (s.asset ? 1 : 0), o++); // kind: 0 still/scroll, 1 animation, 2 timed event
+    if (formatVersion >= 2) { meta.writeUInt16LE(s.dwell ?? 0, o); o += 2; } // v2: seconds on this screen
     parts.push(meta, pixels(s.bg));
     if (strip) parts.push(pixels(strip));
     if (s.asset) {

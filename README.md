@@ -75,13 +75,25 @@ The bundle parser has a desktop test: `firmware/tools/run_host_test.sh`.
 
 ### Firmware updates over the air
 
-1. Raise `FW_VERSION` in `config.h` and build with `pio run -e ticker`.
-2. Upload `firmware/.pio/build/ticker/firmware.bin` somewhere with an HTTPS
-   link, for example a GitHub Release asset.
-3. On the settings page, open Device, then Firmware update. Enter the version,
-   the URL, and the MD5 (`md5sum firmware.bin`), then save.
-4. Within 5 minutes the device installs it. If the new version can't fetch
-   screens, it rolls back to the old one after a reset.
+Firmware images contain the device token, so they're stored privately in
+Supabase (`ticker.asset`, id `fw<version>`), never on GitHub.
+`/api/firmware?id=fw<version>` serves them only to the device.
+
+1. Raise `FW_VERSION` in `firmware/src/config.h` and build with
+   `pio run -e ticker`.
+2. Upload `firmware/.pio/build/ticker/firmware.bin` (the app image, not a
+   merged flash file) with the database function
+   `ticker.put_asset(TICKER_DB_SECRET, 'fw<version>', <base64>)`.
+3. On the settings page, go to Device, then Firmware update. Enter the version,
+   `https://dad-ticker-blush.vercel.app/api/firmware?id=fw<version>` as the
+   URL, and the MD5 (`md5sum firmware.bin`), then save. The server adds the
+   device token to the link when it offers the update.
+4. At its next heartbeat (within 5 minutes) the device downloads the image
+   into the spare app slot, checks the MD5, and reboots.
+   - Firmware 6+ marks itself good after its first successful fetch.
+   - If that hasn't happened within 15 minutes, it rolls back to the previous
+     firmware by itself.
+   - Watch the settings page's Device section for the new version number.
 
 ## Birthday animation
 

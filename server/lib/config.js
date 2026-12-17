@@ -27,7 +27,8 @@ export const DEFAULT_CONFIG = {
     nightStart: "22:00",
     nightEnd: "07:00",
     dwellSeconds: 0,
-    dwellAuto: false, // rotate screens, each up for one full scroll of the ticker
+    dwellAuto: false, // rotate screens automatically
+    dwellStill: 12,   // with dwellAuto on firmware 6+: seconds on still screens (indices etc.)
     scrollSpeed: 20,
     clock24h: false,
     doubleTap: true,
@@ -96,6 +97,7 @@ export function sanitizeConfig(input) {
       nightEnd: hhmm(d.nightEnd, D.display.nightEnd),
       dwellSeconds: num(d.dwellSeconds, 0, 3600, 0),
       dwellAuto: bool(d.dwellAuto, false),
+      dwellStill: Math.round(num(d.dwellStill, 3, 600, 12)),
       scrollSpeed: num(d.scrollSpeed, 5, 60, D.display.scrollSpeed),
       clock24h: bool(d.clock24h, false),
       doubleTap: bool(d.doubleTap, true),

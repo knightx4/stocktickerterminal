@@ -21,5 +21,10 @@ export default async function handler(req, res) {
     );
   }
   const { firmware } = await loadConfig();
-  json(res, { firmware: firmware.version && firmware.url && firmware.md5 ? firmware : null });
+  if (!(firmware.version && firmware.url && firmware.md5)) return json(res, { firmware: null });
+  // Links to this server's /api/firmware need the device token, which is
+  // added here so it never sits in the saved settings.
+  const url = new URL(firmware.url);
+  if (url.pathname === "/api/firmware") url.searchParams.set("t", process.env.DEVICE_TOKEN);
+  json(res, { firmware: { ...firmware, url: url.toString() } });
 }

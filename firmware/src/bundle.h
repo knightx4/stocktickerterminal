@@ -23,6 +23,7 @@ struct Screen {
   uint16_t stripW;
   uint8_t scrollSpeed;     // px per second
   uint8_t kind;            // kScreenStill or kScreenAnimation
+  uint16_t dwellSeconds;   // format v2: time on this screen when rotating; 0 = bundle-wide time
   const uint8_t* bg;       // 64*32 RGB565 LE (for an animation: the still "poster")
   const uint8_t* strip;    // stripW*stripH RGB565 LE (nullptr if none)
   // Animation screens only: the asset to download from /api/asset?id=...

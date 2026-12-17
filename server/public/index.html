@@ -163,7 +163,9 @@
     </div>
     <label class="field">Scroll speed: <span data-show="display.scrollSpeed"></span> px/s</label>
     <input type="range" min="5" max="60" data-bind="display.scrollSpeed" data-type="number">
-    <div class="row" style="margin-top:12px"><input type="checkbox" data-bind="display.dwellAuto"><span>Rotate screens automatically (each stays up for one full scroll of the stocks)</span></div>
+    <div class="row" style="margin-top:12px"><input type="checkbox" data-bind="display.dwellAuto"><span>Rotate screens automatically: the ticker stays up for one full scroll, the photos for one play-through</span></div>
+    <label class="field">Seconds on still screens when rotating (indices, etc.; firmware 6+)</label>
+    <input type="number" min="3" max="600" data-bind="display.dwellStill" data-type="number">
     <div class="row"><input type="checkbox" data-bind="display.clock24h"><span>24-hour clock</span></div>
     <div class="row"><input type="checkbox" data-bind="display.doubleTap"><span>Double-tap the case to change screens</span></div>
     <div class="row"><input type="checkbox" data-bind="display.bells"><span>Opening and closing bell animations (9:30 and 4:00 ET, trading days)</span></div>

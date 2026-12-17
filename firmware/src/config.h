@@ -15,7 +15,7 @@
 
 // Bump this for every firmware release you publish for OTA. The server's
 // /api/ping tells the device about newer versions; it only updates upward.
-#define FW_VERSION 5
+#define FW_VERSION 6
 
 // ---- Timing (rarely need changing) ---------------------------------------
 namespace cfg {
@@ -28,6 +28,7 @@ constexpr uint32_t kDefaultPollMs = 60000;            // until the server tells 
 constexpr uint32_t kOfflineBeforePortalMs = 10UL * 60 * 1000; // disconnected this long -> open portal
 constexpr uint32_t kPortalOpenSeconds = 300;          // portal stays up this long (unless a phone is connected)
 constexpr uint32_t kButtonPauseMs = 60000;            // a button press pauses auto-advance this long
+constexpr uint32_t kOtaProveMs = 15UL * 60 * 1000;    // new OTA firmware must fetch data within this, or roll back
 constexpr uint32_t kWatchdogMs = 30000;               // reboot if a task hangs this long
 constexpr uint32_t kRedOfflineMs = 30UL * 60 * 1000;  // status pixel turns red after this long without data
 constexpr size_t kMaxBundleBytes = 512 * 1024;        // sanity cap (bundles are ~30-150 KB)

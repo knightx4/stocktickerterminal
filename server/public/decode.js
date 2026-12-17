@@ -31,7 +31,9 @@ export function decodeBundle(buf) {
     s.stripH = dv.getUint8(o++);
     s.stripW = dv.getUint16(o, true); o += 2;
     s.speed = dv.getUint8(o++);
-    s.kind = dv.getUint8(o++); // 0 still/scroll, 1 animation
+    s.kind = dv.getUint8(o++); // 0 still/scroll, 1 animation, 2 timed event
+    s.dwell = 0;
+    if (h.version >= 2) { s.dwell = dv.getUint16(o, true); o += 2; } // v2: seconds on this screen
     s.bg = new Uint16Array(64 * 32);
     for (let p = 0; p < 2048; p++, o += 2) s.bg[p] = dv.getUint16(o, true);
     s.strip = new Uint16Array(s.stripW * s.stripH);

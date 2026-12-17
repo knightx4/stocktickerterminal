@@ -149,8 +149,10 @@ void handleInput(InputEvent ev, const Bundle& b) {
     return;
   }
   if (returnId[0]) return;  // don't auto-advance away from an autoplay
-  if (b.dwellSeconds && b.screenCount > 1 && !paused &&
-      now - screenShownMs >= b.dwellSeconds * 1000UL) {
+  // The bundle-wide time switches rotation on; a screen's own time (format v2)
+  // overrides it, e.g. one full ticker scroll or one photo play-through.
+  uint32_t dwell = b.screens[screenIndex].dwellSeconds ? b.screens[screenIndex].dwellSeconds : b.dwellSeconds;
+  if (b.dwellSeconds && b.screenCount > 1 && !paused && now - screenShownMs >= dwell * 1000UL) {
     showScreen(screenIndex + 1, b);
   }
 }

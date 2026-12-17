@@ -16,7 +16,7 @@ its clock from `server_time`.
 | Offset | Type | Field |
 |---|---|---|
 | 0 | char[4] | magic `"TKB1"` |
-| 4 | u8 | version = 1 |
+| 4 | u8 | version: 1, or 2 for firmware 6+ (adds a per-screen time, see below) |
 | 5 | u8 | screen_count |
 | 6 | u16 | poll_seconds: when to fetch again |
 | 8 | u8 | brightness 0-255, applied by the device |
@@ -50,6 +50,7 @@ The flags byte:
 | u16 | strip_w: width in pixels |
 | u8 | scroll_speed in pixels per second; 0 = static |
 | u8 | kind: 0 = still/scroll screen, 1 = animation, 2 = timed event |
+| *version 2 only:* u16 | dwell: seconds to stay on this screen when rotating; 0 = use the header's dwell_seconds |
 | u16[64*32] | bg: the static layer, row-major (for an animation: a still "poster" frame) |
 | u16[strip_w*strip_h] | strip, row-major |
 | *kind 1 only:* u32 | asset_crc: standard CRC-32 (zlib) of the animation file |
